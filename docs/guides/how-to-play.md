@@ -1,5 +1,7 @@
 # How to Play Vital Margin (CLI & Core Mechanics)
 
+**Language:** **English** | [한국어](../ko/guides/how-to-play.md)
+
 [Documentation Home](../index.md) | [Installation Guide](installation.md) | [GUI Guide](gui-how-to-play.md) | [Strategy & Mechanics](strategy-and-mechanics.md) | [Glossary](../reference/glossary.md)
 
 ---

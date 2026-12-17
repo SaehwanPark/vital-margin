@@ -1,6 +1,24 @@
+use crate::i18n::{cli_language, t};
 use crate::model::{PlayerObservation, PolicyCalendar};
 
 use super::style;
+
+fn month_label(calendar: PolicyCalendar) -> String {
+  if cli_language().is_ko() {
+    format!("{}월", calendar.month_in_year)
+  } else {
+    calendar.month_name().to_string()
+  }
+}
+
+fn runway_label(signal: crate::model::CashRunwaySignal) -> &'static str {
+  use crate::model::CashRunwaySignal::{Comfortable, Strained, Watch};
+  match signal {
+    Comfortable => t("COMFORTABLE", "여유(COMFORTABLE)"),
+    Watch => t("WATCH", "주의(WATCH)"),
+    Strained => t("STRAINED", "긴축(STRAINED)"),
+  }
+}
 
 pub fn render_executive_report(
   calendar: PolicyCalendar,
@@ -14,39 +32,59 @@ pub fn render_executive_report(
 
   lines.push("══════════════════════════════════════════════════════════════".to_string());
   lines.push(format!(
-    "  EXECUTIVE REPORT — {}",
+    "  {} — {}",
+    t("EXECUTIVE REPORT", "경영진 보고서"),
     observation.org_name.to_uppercase()
   ));
+  lines.push(
+    t(
+      &format!(
+        "  Year {}, Month {} ({})          Action points remaining: {}/{}",
+        calendar.year,
+        calendar.month_in_year,
+        month_label(calendar),
+        ap_remaining,
+        ap_budget
+      ),
+      &format!(
+        "  {}년차 {} ({}월)          남은 행동력(AP): {}/{}",
+        calendar.year,
+        month_label(calendar),
+        calendar.month_in_year,
+        ap_remaining,
+        ap_budget
+      ),
+    )
+    .to_string(),
+  );
   lines.push(format!(
-    "  Year {}, Month {} ({})          Action points remaining: {}/{}",
-    calendar.year,
-    calendar.month_in_year,
-    calendar.month_name(),
-    ap_remaining,
-    ap_budget
+    "  {}: {}/{}",
+    t("Political capital remaining", "남은 정치자본(PC)"),
+    pc_remaining,
+    pc_cap
   ));
   lines.push(format!(
-    "  Political capital remaining: {}/{}",
-    pc_remaining, pc_cap
-  ));
-  lines.push(format!(
-    "  Cash runway: {}",
-    observation.cash_runway_signal.label()
+    "  {}: {}",
+    t("Cash runway", "현금 여력"),
+    runway_label(observation.cash_runway_signal)
   ));
   lines.push("══════════════════════════════════════════════════════════════".to_string());
   lines.push(String::new());
 
-  lines.push(style::subsection("MARKET SITUATION"));
+  lines.push(style::subsection(t("MARKET SITUATION", "시장 상황")));
   for bullet in &observation.market_bullets {
     lines.push(format!("  • {bullet}"));
   }
   lines.push(String::new());
 
-  lines.push(style::subsection("POLICY AND REGULATORY"));
+  lines.push(style::subsection(t(
+    "POLICY AND REGULATORY",
+    "정책 및 규제",
+  )));
   if calendar.is_annual_tick()
     && let Some(review) = &observation.annual_policy_review
   {
-    lines.push("  Year in review".to_string());
+    lines.push(format!("  {}", t("Year in review", "연간 검토")));
     for bullet in review {
       lines.push(format!("  • {bullet}"));
     }
@@ -57,32 +95,63 @@ pub fn render_executive_report(
   }
   lines.push(String::new());
 
-  lines.push(style::subsection("OWN HEALTH SYSTEM STATUS"));
+  lines.push(style::subsection(t(
+    "OWN HEALTH SYSTEM STATUS",
+    "자사 의료 시스템 현황",
+  )));
   lines.push(format!(
-    "  • Reported access index: {}",
+    "  • {}: {}",
+    t("Reported access index", "보고된 접근성 지수"),
     observation.reported_access_index
   ));
   if let Some((month, prior)) = observation.prior_access_revision {
-    lines.push(format!(
-      "  • Prior revision: {prior} in Month {month} (reported)"
-    ));
+    lines.push(
+      t(
+        &format!("  • Prior revision: {prior} in Month {month} (reported)"),
+        &format!("  • 이전 수정치: {month}개월차 {prior} (보고됨)"),
+      )
+      .to_string(),
+    );
   }
   lines.push(format!(
-    "  • Reported quality index: {}",
+    "  • {}: {}",
+    t("Reported quality index", "보고된 질 지수"),
     observation.reported_quality_index
   ));
-  lines.push(format!(
-    "  • Prior-month operations: treated {}/{} demand units ({} unmet)",
-    observation.monthly_treated_volume,
-    observation.monthly_demand,
-    observation.monthly_unmet_demand
-  ));
-  lines.push(format!(
-    "  • Prior-month finances: revenue {}, operating cost {}, margin {:+}",
-    observation.monthly_operating_revenue,
-    observation.monthly_operating_cost,
-    observation.monthly_operating_margin
-  ));
+  lines.push(
+    t(
+      &format!(
+        "  • Prior-month operations: treated {}/{} demand units ({} unmet)",
+        observation.monthly_treated_volume,
+        observation.monthly_demand,
+        observation.monthly_unmet_demand
+      ),
+      &format!(
+        "  • 전월 운영 실적: 전체 수요 {demand} 중 {treated}건 진료 ({unmet}건 미충족)",
+        treated = observation.monthly_treated_volume,
+        demand = observation.monthly_demand,
+        unmet = observation.monthly_unmet_demand
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Prior-month finances: revenue {}, operating cost {}, margin {:+}",
+        observation.monthly_operating_revenue,
+        observation.monthly_operating_cost,
+        observation.monthly_operating_margin
+      ),
+      &format!(
+        "  • 전월 재무 실적: 수익 {}, 운영비 {}, 영업수지 {:+}",
+        observation.monthly_operating_revenue,
+        observation.monthly_operating_cost,
+        observation.monthly_operating_margin
+      ),
+    )
+    .to_string(),
+  );
   // Hierarchical staffing allocation: ICU first, Obstetrics second, beds third, Cardiology fourth, Psychiatric fifth, clinics sixth (for physicians), ED last
   let target_nurses_icu = observation.icu_capacity;
   let nurses_icu = observation.nurses.min(target_nurses_icu);
@@ -262,143 +331,304 @@ pub fn render_executive_report(
   let obstetric_demand = (observation.obstetrics_capacity + 9) / 10;
   let diverted_patients = (obstetric_demand - eff_obs).max(0);
 
-  lines.push(format!(
-    "  • Inpatient beds: {} (effective: {}) | Nurses: {}",
-    observation.staffed_beds, eff_beds, observation.nurses
-  ));
-  lines.push(format!(
-    "  • Outpatient capacity: {} units (effective: {}) | Physicians: {}",
-    observation.outpatient_capacity, eff_clinics, observation.physicians
-  ));
-  lines.push(format!(
-    "  • ICU capacity: {} beds (effective: {})",
-    observation.icu_capacity, eff_icu
-  ));
-  lines.push(format!(
-    "  • Obstetrics capacity: {} beds (effective: {})",
-    observation.obstetrics_capacity, eff_obs
-  ));
-  lines.push(format!(
-    "  • Cardiology capacity: {} beds (effective: {})",
-    observation.cardiology_capacity, eff_cardio
-  ));
-  lines.push(format!(
-    "  • Psychiatric capacity: {} beds (effective: {})",
-    observation.psychiatric_capacity, eff_psych
-  ));
-  lines.push(format!(
-    "  • Oncology capacity: {} beds (effective: {})",
-    observation.oncology_capacity, eff_oncology
-  ));
-  lines.push(format!(
-    "  • Infusion Center capacity: {} bays (effective: {})",
-    observation.infusion_capacity, eff_infusion
-  ));
-  lines.push(format!(
-    "  • Neurology capacity: {} beds (effective: {})",
-    observation.neurology_capacity, eff_neuro
-  ));
-  lines.push(format!(
-    "  • ASC capacity: {} bays (effective: {})",
-    observation.asc_capacity, eff_asc
-  ));
+  lines.push(
+    t(
+      &format!(
+        "  • Inpatient beds: {} (effective: {}) | Nurses: {}",
+        observation.staffed_beds, eff_beds, observation.nurses
+      ),
+      &format!(
+        "  • 입원 병상: {} (실효: {}) | 간호사: {}명",
+        observation.staffed_beds, eff_beds, observation.nurses
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Outpatient capacity: {} units (effective: {}) | Physicians: {}",
+        observation.outpatient_capacity, eff_clinics, observation.physicians
+      ),
+      &format!(
+        "  • 외래 역량: {}단위 (실효: {}) | 의사: {}명",
+        observation.outpatient_capacity, eff_clinics, observation.physicians
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • ICU capacity: {} beds (effective: {})",
+        observation.icu_capacity, eff_icu
+      ),
+      &format!(
+        "  • 중환자실(ICU) 역량: {}병상 (실효: {})",
+        observation.icu_capacity, eff_icu
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Obstetrics capacity: {} beds (effective: {})",
+        observation.obstetrics_capacity, eff_obs
+      ),
+      &format!(
+        "  • 산부인과 역량: {}병상 (실효: {})",
+        observation.obstetrics_capacity, eff_obs
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Cardiology capacity: {} beds (effective: {})",
+        observation.cardiology_capacity, eff_cardio
+      ),
+      &format!(
+        "  • 심장내과 역량: {}병상 (실효: {})",
+        observation.cardiology_capacity, eff_cardio
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Psychiatric capacity: {} beds (effective: {})",
+        observation.psychiatric_capacity, eff_psych
+      ),
+      &format!(
+        "  • 정신건강의학과 역량: {}병상 (실효: {})",
+        observation.psychiatric_capacity, eff_psych
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Oncology capacity: {} beds (effective: {})",
+        observation.oncology_capacity, eff_oncology
+      ),
+      &format!(
+        "  • 종양내과 역량: {}병상 (실효: {})",
+        observation.oncology_capacity, eff_oncology
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Infusion Center capacity: {} bays (effective: {})",
+        observation.infusion_capacity, eff_infusion
+      ),
+      &format!(
+        "  • 주사치료센터 역량: {}석 (실효: {})",
+        observation.infusion_capacity, eff_infusion
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • Neurology capacity: {} beds (effective: {})",
+        observation.neurology_capacity, eff_neuro
+      ),
+      &format!(
+        "  • 신경과 역량: {}병상 (실효: {})",
+        observation.neurology_capacity, eff_neuro
+      ),
+    )
+    .to_string(),
+  );
+  lines.push(
+    t(
+      &format!(
+        "  • ASC capacity: {} bays (effective: {})",
+        observation.asc_capacity, eff_asc
+      ),
+      &format!(
+        "  • 외래수술센터(ASC) 역량: {}실 (실효: {})",
+        observation.asc_capacity, eff_asc
+      ),
+    )
+    .to_string(),
+  );
   if diverted_patients > 0 {
-    lines.push(format!(
-      "  • Obstetric diversion: {} patients",
-      diverted_patients
-    ));
+    lines.push(
+      t(
+        &format!("  • Obstetric diversion: {} patients", diverted_patients),
+        &format!("  • 산부인과 환자 전원(우회): {}명", diverted_patients),
+      )
+      .to_string(),
+    );
   }
   if boarded_patients > 0 {
-    lines.push(format!("  • ED boarding: {} patients", boarded_patients));
+    lines.push(
+      t(
+        &format!("  • ED boarding: {} patients", boarded_patients),
+        &format!("  • 응급실 체류(보딩): {}명", boarded_patients),
+      )
+      .to_string(),
+    );
   }
   if boarded_cardio > 0 {
-    lines.push(format!(
-      "  • Cardiology ED boarding: {} patients",
-      boarded_cardio
-    ));
+    lines.push(
+      t(
+        &format!("  • Cardiology ED boarding: {} patients", boarded_cardio),
+        &format!("  • 심장내과 응급실 체류: {}명", boarded_cardio),
+      )
+      .to_string(),
+    );
   }
   if diverted_cardio > 0 {
-    lines.push(format!(
-      "  • Cardiology diversion: {} patients",
-      diverted_cardio
-    ));
+    lines.push(
+      t(
+        &format!("  • Cardiology diversion: {} patients", diverted_cardio),
+        &format!("  • 심장내과 환자 전원: {}명", diverted_cardio),
+      )
+      .to_string(),
+    );
   }
   if boarded_psych > 0 {
-    lines.push(format!(
-      "  • Psychiatric ED boarding: {} patients",
-      boarded_psych
-    ));
+    lines.push(
+      t(
+        &format!("  • Psychiatric ED boarding: {} patients", boarded_psych),
+        &format!("  • 정신건강의학과 응급실 체류: {}명", boarded_psych),
+      )
+      .to_string(),
+    );
   }
   if diverted_psych > 0 {
-    lines.push(format!(
-      "  • Psychiatric diversion: {} patients",
-      diverted_psych
-    ));
+    lines.push(
+      t(
+        &format!("  • Psychiatric diversion: {} patients", diverted_psych),
+        &format!("  • 정신건강의학과 환자 전원: {}명", diverted_psych),
+      )
+      .to_string(),
+    );
   }
   if boarded_oncology > 0 {
-    lines.push(format!(
-      "  • Oncology ED boarding: {} patients",
-      boarded_oncology
-    ));
+    lines.push(
+      t(
+        &format!("  • Oncology ED boarding: {} patients", boarded_oncology),
+        &format!("  • 종양내과 응급실 체류: {}명", boarded_oncology),
+      )
+      .to_string(),
+    );
   }
   if diverted_oncology > 0 {
-    lines.push(format!(
-      "  • Oncology diversion: {} patients",
-      diverted_oncology
-    ));
+    lines.push(
+      t(
+        &format!("  • Oncology diversion: {} patients", diverted_oncology),
+        &format!("  • 종양내과 환자 전원: {}명", diverted_oncology),
+      )
+      .to_string(),
+    );
   }
   if boarded_neuro > 0 {
-    lines.push(format!(
-      "  • Neurology ED boarding: {} patients",
-      boarded_neuro
-    ));
+    lines.push(
+      t(
+        &format!("  • Neurology ED boarding: {} patients", boarded_neuro),
+        &format!("  • 신경과 응급실 체류: {}명", boarded_neuro),
+      )
+      .to_string(),
+    );
   }
   if diverted_neuro > 0 {
-    lines.push(format!(
-      "  • Neurology diversion: {} patients",
-      diverted_neuro
-    ));
+    lines.push(
+      t(
+        &format!("  • Neurology diversion: {} patients", diverted_neuro),
+        &format!("  • 신경과 환자 전원: {}명", diverted_neuro),
+      )
+      .to_string(),
+    );
   }
   if deferred_infusion > 0 {
-    lines.push(format!(
-      "  • Infusion sessions deferred: {} patients",
-      deferred_infusion
-    ));
+    lines.push(
+      t(
+        &format!(
+          "  • Infusion sessions deferred: {} patients",
+          deferred_infusion
+        ),
+        &format!("  • 주사치료 일정 연기: {}명", deferred_infusion),
+      )
+      .to_string(),
+    );
   }
   if deferred_asc > 0 {
-    lines.push(format!(
-      "  • Outpatient surgery procedures deferred: {} patients",
-      deferred_asc
-    ));
+    lines.push(
+      t(
+        &format!(
+          "  • Outpatient surgery procedures deferred: {} patients",
+          deferred_asc
+        ),
+        &format!("  • 외래수술 일정 연기: {}명", deferred_asc),
+      )
+      .to_string(),
+    );
   }
+  lines.push(
+    t(
+      &format!(
+        "  • Emergency capacity: {} bays (effective: {})",
+        observation.emergency_capacity, eff_emergency
+      ),
+      &format!(
+        "  • 응급실 역량: {}병상 (실효: {})",
+        observation.emergency_capacity, eff_emergency
+      ),
+    )
+    .to_string(),
+  );
   lines.push(format!(
-    "  • Emergency capacity: {} bays (effective: {})",
-    observation.emergency_capacity, eff_emergency
+    "  • {}: {}",
+    t("Administrative staff", "행정 인력"),
+    observation.admins
   ));
-  lines.push(format!("  • Administrative staff: {}", observation.admins));
   lines.push(format!(
-    "  • Workforce trust: {}",
+    "  • {}: {}",
+    t("Workforce trust", "인력 신뢰"),
     observation.workforce_trust_summary
   ));
   lines.push(format!(
-    "  • Community trust: {}",
+    "  • {}: {}",
+    t("Community trust", "지역사회 신뢰"),
     observation.community_trust_summary
   ));
-  lines.push(format!("  • In-flight: {}", observation.in_flight_projects));
+  lines.push(format!(
+    "  • {}: {}",
+    t("In-flight", "진행 중 프로젝트"),
+    observation.in_flight_projects
+  ));
   lines.push(String::new());
 
-  lines.push(style::subsection(
+  lines.push(style::subsection(t(
     "STRATEGY CONSULTANT NOTES — Advisory, not binding",
-  ));
+    "전략 자문 노트 — 권고 사항이며 구속력 없음",
+  )));
   for option in &observation.consultant_options {
-    lines.push(format!("  • Option {} — {}:", option.label, option.title));
+    lines.push(
+      t(
+        &format!("  • Option {} — {}:", option.label, option.title),
+        &format!("  • 선택지 {} — {}:", option.label, option.title),
+      )
+      .to_string(),
+    );
     for bullet in &option.tradeoff_bullets {
       lines.push(format!("      {bullet}."));
     }
   }
   lines.push(String::new());
 
-  lines.push(style::subsection("INTELLIGENCE GAPS"));
+  lines.push(style::subsection(t("INTELLIGENCE GAPS", "정보 공백")));
   for bullet in &observation.intel_gaps {
     lines.push(format!("  • {bullet}"));
   }

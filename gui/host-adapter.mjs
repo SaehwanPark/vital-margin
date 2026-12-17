@@ -1,11 +1,29 @@
 const API_ROOT = "/api/v1/sessions";
 
+function currentLanguage() {
+  try {
+    const params = new URLSearchParams(globalThis.location?.search ?? "");
+    const q = params.get("lang");
+    if (q === "ko" || q === "en") return q;
+    const stored = globalThis.localStorage?.getItem("vital_margin_lang");
+    if (stored === "ko" || stored === "en") return stored;
+  } catch {
+    // Ignore storage/location access errors in restricted harnesses.
+  }
+  return globalThis.document?.documentElement?.lang === "ko" ? "ko" : "en";
+}
+
+function withLangQuery(path, lang = currentLanguage()) {
+  if (lang !== "ko") return path;
+  return path.includes("?") ? `${path}&lang=ko` : `${path}?lang=ko`;
+}
+
 export function createLocalActionAdapter({ fetchImpl = globalThis.fetch } = {}) {
   let activeSessionId = null;
   let activeCampaign = null;
 
   async function request(path, options = {}) {
-    const response = await fetchImpl(path, {
+    const response = await fetchImpl(withLangQuery(path), {
       ...options,
       headers: options.body ? { "Content-Type": "application/json", ...options.headers } : options.headers,
     });

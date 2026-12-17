@@ -1,5 +1,7 @@
 # Installation and First Launch
 
+**Language:** **English** | [한국어](../ko/guides/installation.md)
+
 [Documentation Home](../index.md) | [GUI Guide](gui-how-to-play.md) | [CLI Guide](how-to-play.md) | [Strategy Guide](strategy-and-mechanics.md) | [Glossary](../reference/glossary.md)
 
 ---

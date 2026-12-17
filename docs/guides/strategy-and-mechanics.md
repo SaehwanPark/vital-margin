@@ -1,5 +1,7 @@
 # Strategy & Mechanics Guide
 
+**Language:** **English** | [한국어](../ko/guides/strategy-and-mechanics.md)
+
 [Documentation Home](../index.md) | [Installation Guide](installation.md) | [GUI Guide](gui-how-to-play.md) | [CLI Guide](how-to-play.md) | [Glossary](../reference/glossary.md)
 
 ---

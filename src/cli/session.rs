@@ -1,4 +1,5 @@
 use crate::artifact::{describe_replay_artifact_error, write_replay_artifact};
+use crate::i18n::t;
 use crate::inputs::resolve_inputs;
 use crate::model::{
   CampaignId, CliError, CompetitiveRuleset, ExperienceMode, History, INTERACTIVE_TURN_COUNT,
@@ -88,9 +89,12 @@ pub fn run(scenario_path: Option<std::path::PathBuf>) -> Result<SessionOutcome, 
             Ok(seed) => break seed,
             Err(CliError::InvalidSeed(s)) => {
               print_line(&style::warning(&format!(
-                "{} Seed '{}' is not a valid unsigned integer",
+                "{} {}",
                 style::EMOJI_WARNING,
-                s
+                t(
+                  &format!("Seed '{s}' is not a valid unsigned integer"),
+                  &format!("시드 '{s}'은(는) 올바른 양의 정수가 아닙니다"),
+                )
               )));
             }
             Err(error) => return Err(error),
@@ -139,8 +143,14 @@ pub fn run(scenario_path: Option<std::path::PathBuf>) -> Result<SessionOutcome, 
           }
           Err(CliError::InvalidResumeChoice(choice)) => {
             print_line(&style::warning(&format!(
-              "{} '{choice}' is not valid; use r to resume or n to start over",
-              style::EMOJI_WARNING
+              "{} {}",
+              style::EMOJI_WARNING,
+              t(
+                &format!("'{choice}' is not valid; use r to resume or n to start over"),
+                &format!(
+                  "'{choice}'은(는) 올바르지 않습니다. 이어하려면 r, 새로 시작하려면 n을 입력하세요"
+                ),
+              )
             )));
           }
           Err(error) => return Err(error),
@@ -166,8 +176,14 @@ pub fn run(scenario_path: Option<std::path::PathBuf>) -> Result<SessionOutcome, 
           }
           Err(CliError::InvalidResumeChoice(choice)) => {
             print_line(&style::warning(&format!(
-              "{} '{choice}' is not valid; use r to resume or n to start over",
-              style::EMOJI_WARNING
+              "{} {}",
+              style::EMOJI_WARNING,
+              t(
+                &format!("'{choice}' is not valid; use r to resume or n to start over"),
+                &format!(
+                  "'{choice}'은(는) 올바르지 않습니다. 이어하려면 r, 새로 시작하려면 n을 입력하세요"
+                ),
+              )
             )));
           }
           Err(error) => return Err(error),
@@ -223,8 +239,14 @@ fn read_stabilization_run_setup(
         Ok(selection) => break selection,
         Err(CliError::InvalidPlayModeChoice(choice)) => {
           print_line(&style::warning(&format!(
-            "{} Play mode '{choice}' is not available; use Enter, i, b, 1, 2, or 3",
-            style::EMOJI_WARNING
+            "{} {}",
+            style::EMOJI_WARNING,
+            t(
+              &format!("Play mode '{choice}' is not available; use Enter, i, b, 1, 2, or 3"),
+              &format!(
+                "플레이 모드 '{choice}'은(는) 사용할 수 없습니다. Enter, i, b, 1, 2, 3 중 하나를 입력하세요"
+              ),
+            )
           )));
         }
         Err(error) => return Err(error),
@@ -240,8 +262,12 @@ fn read_stabilization_run_setup(
           Ok(seed) => break seed,
           Err(CliError::InvalidSeed(seed)) => {
             print_line(&style::warning(&format!(
-              "{} Seed '{seed}' is not a valid unsigned integer",
-              style::EMOJI_WARNING
+              "{} {}",
+              style::EMOJI_WARNING,
+              t(
+                &format!("Seed '{seed}' is not a valid unsigned integer"),
+                &format!("시드 '{seed}'은(는) 올바른 양의 정수가 아닙니다"),
+              )
             )));
           }
           Err(error) => return Err(error),
@@ -273,8 +299,12 @@ fn session_save_exists_interactive(ruleset: &Ruleset) -> Result<bool, CliError> 
     Ok(_) => Ok(true),
     Err(error) => {
       print_line(&style::warning(&format!(
-        "{} Ignoring invalid autosave: {}",
+        "{} {}: {}",
         style::EMOJI_WARNING,
+        t(
+          "Ignoring invalid autosave",
+          "유효하지 않은 자동 저장을 무시합니다"
+        ),
         super::persistence::describe_persistence_error(&error)
       )));
       let _ = delete_session_save();
@@ -294,8 +324,12 @@ fn competitive_session_save_exists_interactive(
     Ok(_) => Ok(true),
     Err(error) => {
       print_line(&style::warning(&format!(
-        "{} Ignoring invalid competitive autosave: {}",
+        "{} {}: {}",
         style::EMOJI_WARNING,
+        t(
+          "Ignoring invalid competitive autosave",
+          "유효하지 않은 경쟁 캠페인 자동 저장을 무시합니다"
+        ),
         super::persistence::describe_persistence_error(&error)
       )));
       let _ = delete_competitive_session_save();
@@ -310,10 +344,18 @@ fn resume_run_config(ruleset: &Ruleset) -> Result<RunConfig, CliError> {
   })?;
 
   print_line(&style::success(&format!(
-    "{} Resuming interactive session at turn {} (seed {})",
+    "{} {}",
     style::EMOJI_SUCCESS,
-    save.next_turn,
-    save.seed
+    t(
+      &format!(
+        "Resuming interactive session at turn {} (seed {})",
+        save.next_turn, save.seed
+      ),
+      &format!(
+        "대화형 세션을 {}턴부터 이어합니다 (시드 {})",
+        save.next_turn, save.seed
+      ),
+    )
   )));
 
   Ok(RunConfig {
@@ -353,7 +395,7 @@ fn run_session_from_genesis(
   let interactive_result = match config.play_mode {
     PlayMode::Preset(strategy) => {
       print_line(&style::label_value(
-        "Selected preset",
+        t("Selected preset", "선택한 프리셋"),
         strategy_plan(strategy).name,
       ));
       let selected_strategy = strategy;
@@ -369,10 +411,13 @@ fn run_session_from_genesis(
     }
     PlayMode::Interactive => {
       let mode_label = match config.experience_mode {
-        ExperienceMode::Standard => "Interactive (standard)",
-        ExperienceMode::Beginner => "Beginner (guided)",
+        ExperienceMode::Standard => t("Interactive (standard)", "대화형 (표준)"),
+        ExperienceMode::Beginner => t("Beginner (guided)", "초보자 (안내형)"),
       };
-      print_line(&style::label_value("Selected play mode", mode_label));
+      print_line(&style::label_value(
+        t("Selected play mode", "선택한 플레이 모드"),
+        mode_label,
+      ));
       let result = run_interactive_history_from_genesis(
         config.seed,
         ruleset,
@@ -402,15 +447,20 @@ fn run_session_from_genesis(
       match write_session_save(&save) {
         Ok(()) => {
           print_line(&style::success(&format!(
-            "{} Session saved; resume on next launch with r",
-            style::EMOJI_SUCCESS
+            "{} {}",
+            style::EMOJI_SUCCESS,
+            t(
+              "Session saved; resume on next launch with r",
+              "세션이 저장되었습니다. 다음 실행 시 r로 이어할 수 있습니다",
+            )
           )));
           Ok(SessionOutcome::QuitSaved)
         }
         Err(error) => {
           print_line(&style::warning(&format!(
-            "{} Autosave failed: {}",
+            "{} {}: {}",
             style::EMOJI_WARNING,
+            t("Autosave failed", "자동 저장 실패"),
             super::persistence::describe_persistence_error(&error)
           )));
           Ok(SessionOutcome::QuitNoSave)
@@ -434,11 +484,13 @@ fn run_session_from_genesis(
 
               match write_replay_artifact(&path, &artifact) {
                 Ok(()) => print_line(&style::success(&format!(
-                  "{} Replay artifact written to {path}",
-                  style::EMOJI_SUCCESS
+                  "{} {}: {path}",
+                  style::EMOJI_SUCCESS,
+                  t("Replay artifact written to", "리플레이 아티팩트 저장 완료"),
                 ))),
                 Err(error) => super::display::eprint_error(&format!(
-                  "Replay export failed: {}",
+                  "{}: {}",
+                  t("Replay export failed", "리플레이 내보내기 실패"),
                   describe_replay_artifact_error(&error)
                 )),
               }

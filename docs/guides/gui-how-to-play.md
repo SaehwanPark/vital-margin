@@ -1,5 +1,7 @@
 # How to Play in GUI Mode
 
+**Language:** **English** | [한국어](../ko/guides/gui-how-to-play.md)
+
 [Documentation Home](../index.md) | [Installation Guide](installation.md) | [CLI Guide](how-to-play.md) | [Strategy & Mechanics](strategy-and-mechanics.md) | [Glossary](../reference/glossary.md)
 
 ---

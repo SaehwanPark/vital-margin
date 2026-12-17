@@ -1,7 +1,10 @@
+use crate::i18n::Language;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GlobalInput {
   Quit,
   Help { topic: Option<String> },
+  SetLanguage(Language),
   Payload(String),
 }
 
@@ -23,6 +26,13 @@ pub fn parse_global_input(raw: &str) -> GlobalInput {
     return GlobalInput::Help { topic: None };
   }
 
+  if lower == "한국어" {
+    return GlobalInput::SetLanguage(Language::Ko);
+  }
+  if lower == "english" {
+    return GlobalInput::SetLanguage(Language::En);
+  }
+
   let mut parts = trimmed.split_whitespace();
   if let Some(first) = parts.next() {
     let first_lower = first.to_ascii_lowercase();
@@ -33,6 +43,11 @@ pub fn parse_global_input(raw: &str) -> GlobalInput {
           topic: Some(rest.join(" ")),
         };
       }
+    } else if (first_lower == "lang" || first_lower == "language" || first_lower == "언어")
+      && let Some(lang_arg) = parts.next()
+      && let Some(lang) = Language::from_str_lossy(lang_arg)
+    {
+      return GlobalInput::SetLanguage(lang);
     }
   }
 
@@ -88,6 +103,22 @@ mod tests {
       GlobalInput::Help {
         topic: Some("hold".to_string())
       }
+    );
+  }
+
+  #[test]
+  fn language_aliases_are_recognized() {
+    assert_eq!(
+      parse_global_input("lang ko\n"),
+      GlobalInput::SetLanguage(Language::Ko)
+    );
+    assert_eq!(
+      parse_global_input("lang en\n"),
+      GlobalInput::SetLanguage(Language::En)
+    );
+    assert_eq!(
+      parse_global_input("한국어\n"),
+      GlobalInput::SetLanguage(Language::Ko)
     );
   }
 

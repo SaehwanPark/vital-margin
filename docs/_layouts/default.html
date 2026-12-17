@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ page.lang | default: 'en' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{ page.title | default: site.title }} - Vital Margin Documentation</title>
+  <title>{{ page.title | default: site.title }} - {% if page.lang == 'ko' %}Vital Margin 문서{% else %}Vital Margin Documentation{% endif %}</title>
   <meta name="description" content="{{ page.description | default: site.description }}">
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,18 +11,37 @@
   <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
+  {% assign is_ko = false %}
+  {% if page.lang == 'ko' %}{% assign is_ko = true %}{% endif %}
+  {% if is_ko %}
+    {% assign en_path = page.url | remove_first: '/ko' %}
+    {% if en_path == '' %}{% assign en_path = '/' %}{% endif %}
+    {% assign ko_path = page.url %}
+  {% else %}
+    {% assign en_path = page.url %}
+    {% if page.url == '/' or page.url == '/index.html' or page.url contains '/guides/' or page.url == '/reference/glossary.html' %}
+      {% assign ko_path = '/ko' | append: page.url %}
+    {% else %}
+      {% assign ko_path = '/ko/' %}
+    {% endif %}
+  {% endif %}
 
   <!-- Site Header -->
   <header class="site-header">
     <div style="display: flex; align-items: center; gap: 1rem;">
       <button class="nav-toggle-btn" aria-label="Toggle navigation">&#9776;</button>
-      <a href="{{ '/' | relative_url }}" class="header-brand">
+      <a href="{% if is_ko %}{{ '/ko/' | relative_url }}{% else %}{{ '/' | relative_url }}{% endif %}" class="header-brand">
         <span class="logo-icon">🩺</span>
         <span>Vital Margin</span>
-        <span class="header-tagline">Health-Policy Strategy Game</span>
+        <span class="header-tagline">{% if is_ko %}보건의료 정책 전략 게임{% else %}Health-Policy Strategy Game{% endif %}</span>
       </a>
     </div>
-    <div class="header-actions">
+    <div class="header-actions" style="display: flex; align-items: center; gap: 0.75rem;">
+      <nav aria-label="Language switcher" style="display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; font-weight: 600;">
+        <a href="{{ en_path | relative_url }}" style="{% unless is_ko %}text-decoration: underline;{% endunless %}">English</a>
+        <span aria-hidden="true">|</span>
+        <a href="{{ ko_path | relative_url }}" style="{% if is_ko %}text-decoration: underline;{% endif %}">한국어</a>
+      </nav>
       <a href="https://github.com/SaehwanPark/vital-margin" class="github-link" target="_blank" rel="noopener">
         <svg height="18" width="18" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"></path></svg>
         <span>GitHub</span>
@@ -35,6 +54,47 @@
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
       <nav>
+        {% if is_ko %}
+        <div class="nav-section">
+          <div class="nav-section-title">시작하기</div>
+          <ul class="nav-list">
+            <li class="nav-item"><a href="{{ '/ko/' | relative_url }}" class="nav-link">🏠 문서 포털</a></li>
+            <li class="nav-item"><a href="{{ '/ko/guides/installation.html' | relative_url }}" class="nav-link">🚀 설치 및 첫 실행</a></li>
+          </ul>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">플레이어 매뉴얼</div>
+          <ul class="nav-list">
+            <li class="nav-item"><a href="{{ '/ko/guides/gui-how-to-play.html' | relative_url }}" class="nav-link">🖥️ GUI 플레이 가이드</a></li>
+            <li class="nav-item"><a href="{{ '/ko/guides/how-to-play.html' | relative_url }}" class="nav-link">⌨️ CLI 및 명령어</a></li>
+          </ul>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">전략 및 심화</div>
+          <ul class="nav-list">
+            <li class="nav-item"><a href="{{ '/ko/guides/strategy-and-mechanics.html' | relative_url }}" class="nav-link">🧠 전략 및 메커니즘</a></li>
+            <li class="nav-item"><a href="{{ '/ko/reference/glossary.html' | relative_url }}" class="nav-link">📖 용어집</a></li>
+          </ul>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">AI 및 테스트</div>
+          <ul class="nav-list">
+            <li class="nav-item"><a href="{{ '/ko/guides/mcp-playtesting-guide.html' | relative_url }}" class="nav-link">🤖 AI 및 MCP 플레이테스트</a></li>
+          </ul>
+        </div>
+
+        <div class="nav-section">
+          <div class="nav-section-title">프로젝트 및 아키텍처</div>
+          <ul class="nav-list">
+            <li class="nav-item"><a href="{{ '/README.html' | relative_url }}" class="nav-link">🛠️ 기여자 문서 색인 (EN)</a></li>
+            <li class="nav-item"><a href="{{ '/reference/asset-licensing-policy.html' | relative_url }}" class="nav-link">📜 에셋 라이선스 (EN)</a></li>
+            <li class="nav-item"><a href="{{ '/reference/versioning-policy.html' | relative_url }}" class="nav-link">🔢 버전 정책 (EN)</a></li>
+          </ul>
+        </div>
+        {% else %}
         <div class="nav-section">
           <div class="nav-section-title">Getting Started</div>
           <ul class="nav-list">
@@ -74,6 +134,7 @@
             <li class="nav-item"><a href="{{ '/reference/versioning-policy.html' | relative_url }}" class="nav-link">🔢 Versioning Policy</a></li>
           </ul>
         </div>
+        {% endif %}
       </nav>
     </aside>
 
@@ -82,8 +143,8 @@
       {{ content }}
 
       <footer class="site-footer">
-        <div>Vital Margin is an open-source health-policy strategy game licensed under GPL-3.</div>
-        <div><a href="https://github.com/SaehwanPark/vital-margin" target="_blank" rel="noopener">GitHub Repository</a></div>
+        <div>{% if is_ko %}Vital Margin은 GPL-3 라이선스로 배포되는 오픈소스 보건의료 정책 전략 게임입니다.{% else %}Vital Margin is an open-source health-policy strategy game licensed under GPL-3.{% endif %}</div>
+        <div><a href="https://github.com/SaehwanPark/vital-margin" target="_blank" rel="noopener">{% if is_ko %}GitHub 저장소{% else %}GitHub Repository{% endif %}</a></div>
       </footer>
     </main>
   </div>

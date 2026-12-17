@@ -9,6 +9,8 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde::Deserialize;
 
+use crate::i18n::Language;
+use crate::i18n_ko::localize_json_ko;
 use crate::mcp::{
   EndSessionRequest, GameSessionStore, GetActionCatalogRequest, GetCampaignCoverageRequest,
   GetHistoryRequest, GetObservationRequest, GetPresentationRequest, GetRegionalWorldRequest,
@@ -54,13 +56,25 @@ struct CommandBody {
 }
 
 #[derive(Debug, Default, Deserialize)]
+struct LangQuery {
+  lang: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
 struct ResolutionQuery {
   turn: Option<u32>,
+  lang: Option<String>,
 }
 
 #[derive(Debug, Default, Deserialize)]
 struct CheckpointArtifactQuery {
   storage: Option<String>,
+}
+
+fn resolve_lang(raw: Option<&str>) -> Language {
+  raw
+    .and_then(Language::from_str_lossy)
+    .unwrap_or(Language::En)
 }
 
 pub fn parse_bind_args(args: impl IntoIterator<Item = String>) -> Result<SocketAddr, String> {
@@ -170,8 +184,12 @@ fn gui_router_with_state(state: GuiState) -> Router {
     .with_state(state)
 }
 
-async fn list_checkpoints(State(state): State<GuiState>) -> Response {
-  with_store(&state, |store| store.get_checkpoint_discovery())
+async fn list_checkpoints(
+  State(state): State<GuiState>,
+  Query(query): Query<LangQuery>,
+) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| store.get_checkpoint_discovery())
 }
 
 async fn download_checkpoint_artifact(
@@ -202,23 +220,24 @@ async fn download_checkpoint_artifact(
 
 async fn start_session(
   State(state): State<GuiState>,
+  Query(query): Query<LangQuery>,
   Json(request): Json<GuiStartSessionRequest>,
 ) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
   if request.campaign != GUI_HISTORY_CAMPAIGN
     && !GUI_CAMPAIGN_COVERAGE_CAMPAIGNS.contains(&request.campaign.as_str())
   {
-    return (
-      StatusCode::BAD_REQUEST,
-      Json(McpErrorMessage {
+    return error_response_lang(
+      McpErrorMessage {
         error: "live GUI supports competitive-regional-v1, stabilization-v1, and regional-affiliation-v1 only".to_string(),
         code: Some("unsupported_gui_campaign".to_string()),
         resource_limit: None,
         hint: Some("Choose a supported launcher campaign or use cargo run for a custom scenario.".to_string()),
-      }),
-    )
-      .into_response();
+      },
+      lang,
+    );
   }
-  with_store(&state, |store| {
+  with_store_lang(&state, lang, |store| {
     store.start_session(StartSessionRequest {
       campaign: request.campaign,
       seed: request.seed,
@@ -228,8 +247,13 @@ async fn start_session(
   })
 }
 
-async fn get_session(State(state): State<GuiState>, Path(session_id): Path<String>) -> Response {
-  with_store(&state, |store| {
+async fn get_session(
+  State(state): State<GuiState>,
+  Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
+) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.get_observation(GetObservationRequest { session_id })
   })
 }
@@ -237,8 +261,10 @@ async fn get_session(State(state): State<GuiState>, Path(session_id): Path<Strin
 async fn get_presentation(
   State(state): State<GuiState>,
   Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
 ) -> Response {
-  with_store(&state, |store| {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.get_presentation(GetPresentationRequest { session_id })
   })
 }
@@ -246,8 +272,10 @@ async fn get_presentation(
 async fn get_campaign_coverage(
   State(state): State<GuiState>,
   Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
 ) -> Response {
-  with_store(&state, |store| {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.get_campaign_coverage(GetCampaignCoverageRequest { session_id })
   })
 }
@@ -255,8 +283,10 @@ async fn get_campaign_coverage(
 async fn get_action_catalog(
   State(state): State<GuiState>,
   Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
 ) -> Response {
-  with_store(&state, |store| {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.get_action_catalog(GetActionCatalogRequest { session_id })
   })
 }
@@ -264,9 +294,11 @@ async fn get_action_catalog(
 async fn validate_turn(
   State(state): State<GuiState>,
   Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
   Json(body): Json<CommandBody>,
 ) -> Response {
-  with_store(&state, |store| {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.validate_turn(ValidateTurnRequest {
       session_id,
       command_text: body.command_text,
@@ -277,9 +309,11 @@ async fn validate_turn(
 async fn submit_turn(
   State(state): State<GuiState>,
   Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
   Json(body): Json<CommandBody>,
 ) -> Response {
-  with_store(&state, |store| {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.submit_turn(SubmitTurnRequest {
       session_id,
       command_text: body.command_text,
@@ -292,7 +326,8 @@ async fn get_resolution(
   Path(session_id): Path<String>,
   Query(query): Query<ResolutionQuery>,
 ) -> Response {
-  with_store(&state, |store| {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.get_resolution(GetResolutionRequest {
       session_id,
       turn: query.turn,
@@ -303,8 +338,10 @@ async fn get_resolution(
 async fn get_regional_world(
   State(state): State<GuiState>,
   Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
 ) -> Response {
-  with_store(&state, |store| {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.get_regional_world(GetRegionalWorldRequest { session_id })
   })
 }
@@ -325,36 +362,64 @@ fn get_competitive_history(
   Ok(history)
 }
 
-async fn get_history(State(state): State<GuiState>, Path(session_id): Path<String>) -> Response {
-  with_store(&state, |store| get_competitive_history(store, session_id))
+async fn get_history(
+  State(state): State<GuiState>,
+  Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
+) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
+    get_competitive_history(store, session_id)
+  })
 }
 
-async fn get_replay(State(state): State<GuiState>, Path(session_id): Path<String>) -> Response {
-  with_store(&state, |store| {
+async fn get_replay(
+  State(state): State<GuiState>,
+  Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
+) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.get_replay(GetReplayRequest { session_id })
   })
 }
 
-async fn save_session(State(state): State<GuiState>, Path(session_id): Path<String>) -> Response {
-  with_store(&state, |store| {
+async fn save_session(
+  State(state): State<GuiState>,
+  Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
+) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.save_session(SaveSessionRequest { session_id })
   })
 }
 
-async fn load_session(State(state): State<GuiState>, Path(session_id): Path<String>) -> Response {
-  with_store(&state, |store| {
+async fn load_session(
+  State(state): State<GuiState>,
+  Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
+) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.load_session(LoadSessionRequest { session_id })
   })
 }
 
-async fn end_session(State(state): State<GuiState>, Path(session_id): Path<String>) -> Response {
-  with_store(&state, |store| {
+async fn end_session(
+  State(state): State<GuiState>,
+  Path(session_id): Path<String>,
+  Query(query): Query<LangQuery>,
+) -> Response {
+  let lang = resolve_lang(query.lang.as_deref());
+  with_store_lang(&state, lang, |store| {
     store.end_session(EndSessionRequest { session_id })
   })
 }
 
-fn with_store<T>(
+fn with_store_lang<T>(
   state: &GuiState,
+  lang: Language,
   run: impl FnOnce(&mut GameSessionStore) -> Result<T, McpErrorMessage>,
 ) -> Response
 where
@@ -362,19 +427,33 @@ where
 {
   match state.store.lock() {
     Ok(mut store) => match run(&mut store) {
-      Ok(value) => Json(value).into_response(),
-      Err(error) => error_response(error),
+      Ok(value) => {
+        if lang.is_ko()
+          && let Ok(mut json_val) = serde_json::to_value(&value)
+        {
+          localize_json_ko(&mut json_val);
+          return Json(json_val).into_response();
+        }
+        Json(value).into_response()
+      }
+      Err(error) => error_response_lang(error, lang),
     },
     Err(_) => store_lock_error_response(),
   }
 }
 
-fn error_response(error: McpErrorMessage) -> Response {
+fn error_response_lang(error: McpErrorMessage, lang: Language) -> Response {
   let status = if error.error.starts_with("unknown session") {
     StatusCode::NOT_FOUND
   } else {
     StatusCode::BAD_REQUEST
   };
+  if lang.is_ko()
+    && let Ok(mut json_val) = serde_json::to_value(&error)
+  {
+    localize_json_ko(&mut json_val);
+    return (status, Json(json_val)).into_response();
+  }
   (status, Json(error)).into_response()
 }
 
@@ -473,6 +552,10 @@ async fn static_asset(uri: Uri) -> Response {
     "/host-adapter.mjs" => (
       "text/javascript; charset=utf-8",
       include_str!("../gui/host-adapter.mjs").to_string(),
+    ),
+    "/i18n.mjs" => (
+      "text/javascript; charset=utf-8",
+      include_str!("../gui/i18n.mjs").to_string(),
     ),
     "/playtest.mjs" => (
       "text/javascript; charset=utf-8",
@@ -1399,5 +1482,43 @@ mod tests {
   fn live_start_request_rejects_scenario_paths() {
     let request = r#"{"campaign":"competitive-regional-v1","seed":42,"difficulty":"normal","scenario_path":"/tmp/private.toml"}"#;
     assert!(serde_json::from_str::<GuiStartSessionRequest>(request).is_err());
+  }
+
+  #[tokio::test]
+  async fn live_transport_supports_korean_localization() {
+    let (address, server) = test_server().await;
+    let body = r#"{"campaign":"competitive-regional-v1","seed":42,"difficulty":"normal"}"#;
+    let (status, start_body) =
+      request(address, "POST", "/api/v1/sessions?lang=ko", Some(body)).await;
+    assert_eq!(status, 200, "ko start failed: {start_body}");
+    let started: serde_json::Value = serde_json::from_str(&start_body).unwrap();
+    let session_id = started["session_id"].as_str().unwrap();
+
+    let (status, catalog_body) = request(
+      address,
+      "GET",
+      &format!("/api/v1/sessions/{session_id}/action-catalog?lang=ko"),
+      None,
+    )
+    .await;
+    assert_eq!(status, 200, "ko action catalog failed: {catalog_body}");
+    let catalog: serde_json::Value = serde_json::from_str(&catalog_body).unwrap();
+    assert_eq!(catalog["actions"][0]["id"], "hold");
+    assert_eq!(catalog["actions"][0]["command_template"], "hold");
+    assert_eq!(catalog["actions"][0]["label"], "대기 (Hold)");
+
+    let (status, err_body) = request(
+      address,
+      "POST",
+      "/api/v1/sessions?lang=ko",
+      Some(r#"{"campaign":"unsupported-v1","seed":42,"difficulty":null}"#),
+    )
+    .await;
+    assert_eq!(status, 400);
+    let err: serde_json::Value = serde_json::from_str(&err_body).unwrap();
+    assert_eq!(err["code"], "unsupported_gui_campaign");
+    assert!(err["error"].as_str().unwrap().contains("라이브 GUI"));
+
+    server.abort();
   }
 }

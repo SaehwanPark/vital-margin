@@ -1,5 +1,7 @@
 # MCP Playtesting Guide
 
+**Language:** **English** | [한국어](../ko/guides/mcp-playtesting-guide.md)
+
 This guide describes how to run automated gameplay evidence of the Health Policy
 Strategy Game using the Model Context Protocol (MCP) interface, the loopback GUI
 host, and the provided Python tooling. It is the operational runbook for the

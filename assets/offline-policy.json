@@ -29,6 +29,13 @@
     },
     {
       "urls": [
+        "/i18n.mjs"
+      ],
+      "source": "gui/i18n.mjs",
+      "kind": "module"
+    },
+    {
+      "urls": [
         "/ambience-contract.mjs"
       ],
       "source": "gui/ambience-contract.mjs",

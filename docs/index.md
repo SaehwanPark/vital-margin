@@ -1,5 +1,7 @@
 # Vital Margin Documentation Portal
 
+**Language:** **English** | [한국어](ko/index.md)
+
 Welcome to the player manual, strategic guides, and technical reference for
 **Vital Margin**, a deterministic health-policy strategy game developed in
 Rust.

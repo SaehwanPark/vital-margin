@@ -4,6 +4,7 @@ import { renderAssetCredits } from "./asset-credits-renderer.mjs";
 import { consequenceLinkContext, consequenceLinkDelta, consequenceLinksForTarget, regionalWorldConsequenceLinks, resolutionConsequenceLinks, resolutionResponseLinks } from "./consequence-links.mjs";
 import { facilityComponentFor } from "./facility-components.mjs";
 import { CAMPAIGN_COVERAGE_FLOW_SCHEMA, FIRST_MONTH_FLOW_SCHEMA, createFirstMonthFlow } from "./first-month.mjs";
+import { applyStaticDomLanguage, getInitialLanguage, setStoredLanguage, tr, translateUiText } from "./i18n.mjs";
 import { PLAYTEST_CAPTURE_SCHEMA, createPlaytestRecorder } from "./playtest.mjs";
 import { presentationFixtureToSceneData, regionalWorldToSceneData } from "./regional-board.mjs";
 import { renderRegionalSvg } from "./scene.mjs";
@@ -2748,7 +2749,11 @@ export function createSessionLauncher({ adapter, root = document, load, recorder
 
   function updateCampaignControls() {
     const selected = campaign?.value;
-    if (start) start.textContent = `Start ${sessionCampaignLabel(selected)} session`;
+    const lang = getInitialLanguage();
+    const label = translateUiText(sessionCampaignLabel(selected), lang);
+    if (start) {
+      start.textContent = tr(lang, `Start ${label} session`, `${label} 세션 시작`);
+    }
     if (difficulty) difficulty.disabled = selected !== "competitive-regional-v1";
   }
 
@@ -4257,26 +4262,70 @@ export function createThinClient({ adapter = globalThis.HsMgtGameAdapter, root =
 }
 
 if (typeof document !== "undefined") {
+  const initialLang = getInitialLanguage();
+  applyStaticDomLanguage(document, initialLang);
   document.__hsMgtWorkspace = createWorkspaceController({ root: document, initialWorkspace: "setup" });
   renderAssetCredits({ root: document });
   const actionAdapter = globalThis.HsMgtGameActionAdapter;
   if (actionAdapter) {
     const client = createActionClient({ root: document });
+    const langSelect = document.querySelector("#language-select");
+    if (langSelect) {
+      langSelect.value = initialLang;
+      langSelect.addEventListener("change", () => {
+        const nextLang = setStoredLanguage(langSelect.value);
+        applyStaticDomLanguage(document, nextLang);
+        if (actionAdapter.sessionId) {
+          client.load(actionAdapter.sessionId);
+        } else {
+          renderEnvelope(demoEnvelope, document);
+          setPresentationState(
+            document,
+            tr(
+              nextLang,
+              "Demo fixture loaded; start a host session to play",
+              "데모 픽스처가 로드되었습니다. 플레이하려면 호스트 세션을 시작하세요",
+            ),
+          );
+        }
+      });
+    }
     const storedSessionId = client.sessionStore.get();
     const initialSessionId = actionAdapter.sessionId || storedSessionId;
     if (initialSessionId) {
       if (!actionAdapter.sessionId) {
-        sessionLaunchStatus(document, `Recovering host session ${initialSessionId} after browser refresh…`);
+        sessionLaunchStatus(
+          document,
+          tr(
+            initialLang,
+            `Recovering host session ${initialSessionId} after browser refresh…`,
+            `브라우저 새로고침 후 호스트 세션 ${initialSessionId}을(를) 복구하는 중…`,
+          ),
+        );
       }
       client.load(initialSessionId, { automaticResume: !actionAdapter.sessionId && Boolean(storedSessionId) }).then((result) => {
         if (!result?.ok && isUnknownSessionResult(result)) {
           client.sessionStore.clear();
-          sessionLaunchStatus(document, "The stored host session is no longer available; start or load a current session.");
+          sessionLaunchStatus(
+            document,
+            tr(
+              getInitialLanguage(),
+              "The stored host session is no longer available; start or load a current session.",
+              "저장된 호스트 세션을 더 이상 사용할 수 없습니다. 새 세션을 시작하거나 기존 세션을 불러오세요.",
+            ),
+          );
         }
       });
     } else {
       renderEnvelope(demoEnvelope, document);
-      setPresentationState(document, "Demo fixture loaded; start a host session to play");
+      setPresentationState(
+        document,
+        tr(
+          initialLang,
+          "Demo fixture loaded; start a host session to play",
+          "데모 픽스처가 로드되었습니다. 플레이하려면 호스트 세션을 시작하세요",
+        ),
+      );
     }
     globalThis.HsMgtGui = {
       client,
