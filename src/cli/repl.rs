@@ -7,6 +7,7 @@ use rustyline::hint::Hinter;
 use rustyline::validate::Validator;
 use rustyline::{Config, Context, Editor, Helper};
 
+use crate::i18n::{set_cli_language, t};
 use crate::model::CliError;
 
 use super::competitive_parse::competitive_command_verbs;
@@ -58,6 +59,13 @@ pub fn read_competitive_command_line(prompt_lines: &[String]) -> Result<ReadLine
       GlobalInput::Help { topic } => {
         print_context_help_with_topic(PromptContext::CompetitiveCommand, topic.as_deref());
       }
+      GlobalInput::SetLanguage(lang) => {
+        set_cli_language(lang);
+        print_line(&style::accent(t(
+          "Language set to English.",
+          "표시 언어가 한국어로 설정되었습니다.",
+        )));
+      }
       GlobalInput::Payload(payload) => return Ok(ReadLineOutcome::Payload(payload)),
     }
   }
@@ -89,9 +97,10 @@ fn read_line_with_completion() -> Result<String, ReadlineError> {
   // Keep prompt color in display output to avoid terminal cursor width issues.
   print_line(&format!(
     "  {}",
-    style::command_prompt_label(
-      "riverside> (Type ? or help for detailed command descriptions, Tab: complete command verbs)"
-    )
+    style::command_prompt_label(t(
+      "riverside> (Type ? or help for detailed command descriptions, Tab: complete command verbs)",
+      "riverside> (자세한 명령 설명은 ? 또는 help 입력, Tab: 명령 동사 자동완성, lang en: 영어로 전환)",
+    ))
   ));
   editor.readline("> ")
 }

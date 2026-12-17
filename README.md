@@ -1,14 +1,18 @@
 # Vital Margin
 
+**Language:** **English** | [한국어](README.ko.md)
+
 Vital Margin is a fictional, deterministic strategy game about
 leading a nonprofit US health system while finance, workforce, policy,
 community, and market pressures pull in different directions. You make the
 decision; the host reports what was visible, what changed, and what remains
 uncertain.
 
-The current release is a playable Rust prototype at v0.14.14. It is distributed
+The current release is a playable Rust prototype at v0.15.0. It is distributed
 as source code: there is no installer or prebuilt binary. The GUI is the easiest
-way to see the game, while the CLI remains a complete alternative.
+way to see the game, while the CLI remains a complete alternative. Both the GUI
+(via the **Language** selector in the header) and the CLI (via `--lang ko` or
+typing `lang ko`) offer a Korean (`한국어`) display option.
 
 ![Live competitive Brief workspace with executive metrics, the regional board, and public rival signals](docs/images/readme/gui-competitive-brief.png)
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.15.0] - 2026-12-17
+
+- Add a Korean (`ko`) display language option across the Vital Margin CLI (`--lang ko`,
+  `VITAL_MARGIN_LANG=ko`, and interactive `lang ko`/`한국어` global command), the
+  loopback GUI host (`?lang=ko` localization for presentation, campaign coverage,
+  action catalog, regional world, resolution, and error payloads), and the browser
+  GUI (`gui/i18n.mjs` and header language switcher), while keeping English (`en`) as
+  the default and preserving deterministic simulation state, commands, and hashes.
+- Add Korean (`README.ko.md`) and GitHub Pages Korean player documentation
+  (`docs/ko/`) with language switchers in `README.md`, `docs/_layouts/default.html`,
+  and player-facing guides.
+
 ## [0.14.14] - 2026-08-12
 
 - Rename the project and repository to "Vital Margin" (`vital-margin`), establishing

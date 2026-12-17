@@ -1,10 +1,33 @@
+use crate::i18n::cli_language;
+use crate::i18n_ko::translate_ko;
 use crate::model::{
   AffiliationHistory, AttributedEffect, CompetitiveCommand, CompetitiveHistory,
   CompetitiveTransition, CompetitiveWorldState, Event, History, InvestDomain, MonitorTarget,
   PayerId, PlayerCommand, PledgeType, ProjectKind, RatePosture, RecruitRole,
 };
 
+fn localize_debrief_lines(lines: Vec<String>) -> Vec<String> {
+  if cli_language().is_ko() {
+    lines.into_iter().map(|line| translate_ko(&line)).collect()
+  } else {
+    lines
+  }
+}
+
 pub fn affiliation_debrief(history: &AffiliationHistory) -> Vec<String> {
+  affiliation_debrief_en(history)
+    .into_iter()
+    .map(|line| {
+      if cli_language().is_ko() {
+        translate_ko(&line)
+      } else {
+        line
+      }
+    })
+    .collect()
+}
+
+fn affiliation_debrief_en(history: &AffiliationHistory) -> Vec<String> {
   let final_state = history.final_state();
   let genesis = &history.genesis;
   let mut lines = vec![
@@ -54,6 +77,10 @@ pub fn affiliation_debrief(history: &AffiliationHistory) -> Vec<String> {
 use crate::sim::is_public_command;
 
 pub fn educational_debrief(history: &History) -> Vec<String> {
+  localize_debrief_lines(educational_debrief_en(history))
+}
+
+fn educational_debrief_en(history: &History) -> Vec<String> {
   let Some(last_transition) = history.transitions.last() else {
     return vec!["No committed transitions are available for debriefing.".to_string()];
   };
@@ -233,7 +260,7 @@ pub fn instructor_run_summary(history: &History) -> Vec<String> {
 pub fn competitive_debrief(history: &CompetitiveHistory) -> Vec<String> {
   let mut lines = competitive_end_session_debrief(history);
   lines.extend(competitive_instructor_summary(history));
-  lines
+  localize_debrief_lines(lines)
 }
 
 pub fn competitive_end_session_debrief(history: &CompetitiveHistory) -> Vec<String> {

@@ -1,3 +1,4 @@
+use crate::i18n::{cli_language, t};
 use crate::model::{
   CampaignId, CliError, CompetitiveHistory, CompetitiveRuleset, CompetitiveRunConfig,
   CompetitiveSessionSave, CompetitiveTransition, CompetitiveWorldState, PlayerResources, Ruleset,
@@ -33,8 +34,14 @@ pub fn select_campaign() -> Result<Option<CampaignId>, CliError> {
         Ok(campaign) => return Ok(Some(campaign)),
         Err(CliError::InvalidCampaignChoice(choice)) => {
           print_line(&style::warning(&format!(
-            "{} Campaign '{choice}' is not available; use Enter, 1, or 2",
-            style::EMOJI_WARNING
+            "{} {}",
+            style::EMOJI_WARNING,
+            t(
+              &format!("Campaign '{choice}' is not available; use Enter, 1, 2, or 3"),
+              &format!(
+                "캠페인 '{choice}'은(는) 사용할 수 없습니다. Enter, 1, 2, 3 중 하나를 입력하세요"
+              ),
+            )
           )));
         }
         Err(error) => return Err(error),
@@ -51,8 +58,14 @@ pub fn read_competitive_run_config() -> Result<Option<CompetitiveRunConfig>, Cli
         Ok(difficulty) => break difficulty,
         Err(CliError::InvalidDifficultyChoice(choice)) => {
           print_line(&style::warning(&format!(
-            "{} Difficulty '{choice}' is not available; use Enter, 1, 2, 3, or 4",
-            style::EMOJI_WARNING
+            "{} {}",
+            style::EMOJI_WARNING,
+            t(
+              &format!("Difficulty '{choice}' is not available; use Enter, 1, 2, 3, or 4"),
+              &format!(
+                "난이도 '{choice}'은(는) 사용할 수 없습니다. Enter, 1, 2, 3, 4 중 하나를 입력하세요"
+              ),
+            )
           )));
         }
         Err(error) => return Err(error),
@@ -67,8 +80,12 @@ pub fn read_competitive_run_config() -> Result<Option<CompetitiveRunConfig>, Cli
         Ok(seed) => break seed,
         Err(CliError::InvalidSeed(seed)) => {
           print_line(&style::warning(&format!(
-            "{} Seed '{seed}' is not a valid unsigned integer",
-            style::EMOJI_WARNING
+            "{} {}",
+            style::EMOJI_WARNING,
+            t(
+              &format!("Seed '{seed}' is not a valid unsigned integer"),
+              &format!("시드 '{seed}'은(는) 올바른 양의 정수가 아닙니다"),
+            )
           )));
         }
         Err(error) => return Err(error),
@@ -106,34 +123,56 @@ fn run_competitive_preview_internal(
     .unwrap_or_else(|| genesis_competitive_world_with_ruleset(config.difficulty, &ruleset));
 
   print_line(&style::label_value(
-    "Campaign",
+    t("Campaign", "캠페인"),
     CampaignId::CompetitiveRegionalV1.as_str(),
   ));
+  let diff_label = match world.difficulty {
+    crate::model::Difficulty::Easy => t("Easy", "쉬움"),
+    crate::model::Difficulty::Normal => t("Normal", "보통"),
+    crate::model::Difficulty::Hard => t("Hard", "어려움"),
+    crate::model::Difficulty::Expert => t("Expert", "전문가"),
+  };
   print_line(&style::label_value(
-    "Difficulty",
-    &format!(
-      "{} ({} AI rival{})",
-      world.difficulty.label(),
-      world.rival_count(),
-      if world.rival_count() == 1 { "" } else { "s" }
+    t("Difficulty", "난이도"),
+    t(
+      &format!(
+        "{} ({} AI rival{})",
+        world.difficulty.label(),
+        world.rival_count(),
+        if world.rival_count() == 1 { "" } else { "s" }
+      ),
+      &format!("{diff_label} (AI 경쟁자 {}곳)", world.rival_count()),
     ),
   ));
-  print_line(&style::label_value("Seed", &config.seed.to_string()));
+  print_line(&style::label_value(
+    t("Seed", "시드"),
+    &config.seed.to_string(),
+  ));
   print_line("");
-  print_line(&style::subsection("REGIONAL MARKET ROSTER (genesis)"));
+  print_line(&style::subsection(t(
+    "REGIONAL MARKET ROSTER (genesis)",
+    "지역 시장 참여 기관 목록 (초기 상태)",
+  )));
   for line in genesis_roster_lines(&world) {
     print_line(&line);
   }
 
   print_line("");
-  print_line(&style::subsection(
+  print_line(&style::subsection(t(
     "ACTION ECONOMY VALIDATION DEMO (slice I3)",
+    "행동 경제 검증 데모 (slice I3)",
+  )));
+  print_line(t(
+    "Select a preset command batch to validate AP, cash, and political capital:",
+    "행동력(AP), 현금, 정치자본(PC) 검증을 위한 프리셋 명령 배치를 선택하세요:",
   ));
-  print_line("Select a preset command batch to validate AP, cash, and political capital:");
   for line in validation_demo_menu_lines() {
     print_line(&line);
   }
-  print_line("  Enter — skip validation demo");
+  print_line(t(
+    "  Enter — skip validation demo",
+    "  Enter — 검증 데모 건너뛰기",
+  ));
   print_line("");
 
   let demo_input = match demo_input {
@@ -144,13 +183,19 @@ fn run_competitive_preview_internal(
   match demo_input {
     None => return SessionOutcome::QuitNoSave,
     Some(input) if input.is_empty() => {
-      print_line(&style::dim("Skipped validation demo."));
+      print_line(&style::dim(t(
+        "Skipped validation demo.",
+        "검증 데모를 건너뛰었습니다.",
+      )));
     }
     Some(input) => run_validation_demo(&input, config.difficulty, &ruleset),
   }
 
   print_line("");
-  print_line(&style::subsection("COMPETITIVE CAMPAIGN LOOP"));
+  print_line(&style::subsection(t(
+    "COMPETITIVE CAMPAIGN LOOP",
+    "경쟁 캠페인 루프",
+  )));
   match run_competitive_month_loop(world, Vec::new(), &ruleset, config.seed) {
     Ok(history) => {
       print_competitive_completed(history);
@@ -159,16 +204,21 @@ fn run_competitive_preview_internal(
     Err(CompetitiveLoopError::Quit) => SessionOutcome::QuitSaved,
     Err(CompetitiveLoopError::Cli(error)) => {
       print_line(&style::warning(&format!(
-        "{} Could not parse human batch: {}",
+        "{} {}: {}",
         style::EMOJI_WARNING,
+        t(
+          "Could not parse human batch",
+          "플레이어 명령 배치를 해석할 수 없습니다"
+        ),
         describe_cli_error(&error)
       )));
       SessionOutcome::CompetitivePreview
     }
     Err(CompetitiveLoopError::Validation(error)) => {
       print_line(&style::warning(&format!(
-        "{} Competitive month resolution failed: {}",
+        "{} {}: {}",
         style::EMOJI_WARNING,
+        t("Competitive month resolution failed", "경쟁 월간 처리 실패"),
         error.message()
       )));
       SessionOutcome::CompetitivePreview
@@ -180,9 +230,15 @@ pub fn resume_competitive_campaign(save: CompetitiveSessionSave) -> SessionOutco
   let comp_ruleset = default_competitive_ruleset();
 
   print_line("");
-  print_line(&style::subsection(&format!(
-    "RESUMING COMPETITIVE CAMPAIGN (Month {}, seed {})",
-    save.next_month, save.seed
+  print_line(&style::subsection(t(
+    &format!(
+      "RESUMING COMPETITIVE CAMPAIGN (Month {}, seed {})",
+      save.next_month, save.seed
+    ),
+    &format!(
+      "경쟁 캠페인 이어하기 ({}개월차, 시드 {})",
+      save.next_month, save.seed
+    ),
   )));
 
   match run_competitive_month_loop(
@@ -198,16 +254,21 @@ pub fn resume_competitive_campaign(save: CompetitiveSessionSave) -> SessionOutco
     Err(CompetitiveLoopError::Quit) => SessionOutcome::QuitSaved,
     Err(CompetitiveLoopError::Cli(error)) => {
       print_line(&style::warning(&format!(
-        "{} Could not parse human batch: {}",
+        "{} {}: {}",
         style::EMOJI_WARNING,
+        t(
+          "Could not parse human batch",
+          "플레이어 명령 배치를 해석할 수 없습니다"
+        ),
         describe_cli_error(&error)
       )));
       SessionOutcome::CompetitivePreview
     }
     Err(CompetitiveLoopError::Validation(error)) => {
       print_line(&style::warning(&format!(
-        "{} Competitive month resolution failed: {}",
+        "{} {}: {}",
         style::EMOJI_WARNING,
+        t("Competitive month resolution failed", "경쟁 월간 처리 실패"),
         error.message()
       )));
       SessionOutcome::CompetitivePreview
@@ -216,27 +277,42 @@ pub fn resume_competitive_campaign(save: CompetitiveSessionSave) -> SessionOutco
 }
 
 fn print_competitive_completed(history: CompetitiveHistory) {
+  let _ = cli_language();
   print_line("");
-  print_line(&style::success(&format!(
-    "Completed {} competitive months.",
-    history.transitions.len()
+  print_line(&style::success(t(
+    &format!(
+      "Completed {} competitive months.",
+      history.transitions.len()
+    ),
+    &format!(
+      "경쟁 캠페인 {}개월을 완료했습니다.",
+      history.transitions.len()
+    ),
   )));
   print_line(&style::label_value(
-    "Final turn",
+    t("Final turn", "최종 턴"),
     &history.final_state().turn.to_string(),
   ));
   print_line(&style::label_value(
-    "Next report month",
-    &format!(
-      "Year {}, Month {}",
-      history.final_state().policy_calendar.year,
-      history.final_state().policy_calendar.month_in_year
+    t("Next report month", "다음 보고 월"),
+    t(
+      &format!(
+        "Year {}, Month {}",
+        history.final_state().policy_calendar.year,
+        history.final_state().policy_calendar.month_in_year
+      ),
+      &format!(
+        "{}년차 {}월",
+        history.final_state().policy_calendar.year,
+        history.final_state().policy_calendar.month_in_year
+      ),
     ),
   ));
   print_line("");
-  print_line(&style::subsection(
+  print_line(&style::subsection(t(
     "Competitive Debrief & Instructor Review",
-  ));
+    "경쟁 캠페인 사후 분석 및 강사용 검토",
+  )));
   for line in crate::debrief::competitive_debrief(&history) {
     print_line(&format!("  {line}"));
   }
@@ -252,15 +328,17 @@ fn print_competitive_completed(history: CompetitiveHistory) {
           match std::fs::write(&path, text) {
             Ok(()) => {
               print_line(&style::success(&format!(
-                "{} Replay export complete: {}",
+                "{} {}: {}",
                 style::EMOJI_SUCCESS,
+                t("Replay export complete", "리플레이 내보내기 완료"),
                 path.display()
               )));
             }
             Err(error) => {
               print_line(&style::warning(&format!(
-                "{} Replay export failed: {error}",
-                style::EMOJI_WARNING
+                "{} {}: {error}",
+                style::EMOJI_WARNING,
+                t("Replay export failed", "리플레이 내보내기 실패"),
               )));
             }
           }
@@ -320,14 +398,19 @@ fn run_competitive_month_loop(
         match write_competitive_session_save(&save) {
           Ok(()) => {
             print_line(&style::success(&format!(
-              "{} Competitive campaign session saved; resume on next launch with c/2",
-              style::EMOJI_SUCCESS
+              "{} {}",
+              style::EMOJI_SUCCESS,
+              t(
+                "Competitive campaign session saved; resume on next launch with c/2",
+                "경쟁 캠페인 세션이 저장되었습니다. 다음 실행 시 c 또는 2로 이어할 수 있습니다",
+              )
             )));
           }
           Err(error) => {
             print_line(&style::warning(&format!(
-              "{} Competitive autosave failed: {}",
+              "{} {}: {}",
               style::EMOJI_WARNING,
+              t("Competitive autosave failed", "경쟁 캠페인 자동 저장 실패"),
               describe_persistence_error(&error)
             )));
           }
@@ -338,11 +421,14 @@ fn run_competitive_month_loop(
     };
 
     print_line("");
-    print_line(&style::subsection(&format!(
-      "MONTH {} RESOLUTION",
-      current.policy_calendar.month_index
+    print_line(&style::subsection(t(
+      &format!("MONTH {} RESOLUTION", current.policy_calendar.month_index),
+      &format!("{}개월차 처리 결과", current.policy_calendar.month_index),
     )));
-    print_line("Resolving simultaneous player batches (human entry + AI rivals)...");
+    print_line(t(
+      "Resolving simultaneous player batches (human entry + AI rivals)...",
+      "동시 턴 배치를 처리하는 중입니다 (플레이어 입력 + AI 경쟁자)...",
+    ));
     print_line("");
 
     let transition = resolve_competitive_month(
@@ -394,21 +480,23 @@ fn print_competitive_month_report(
 
   print_block(&report);
   print_line("");
-  print_line(&style::subsection(&format!(
-    "MONTH {} COMMAND ENTRY",
-    world.policy_calendar.month_index
+  print_line(&style::subsection(t(
+    &format!("MONTH {} COMMAND ENTRY", world.policy_calendar.month_index),
+    &format!("{}개월차 명령 입력", world.policy_calendar.month_index),
   )));
-  print_line(
+  print_line(t(
     "Enter Stata-like commands for Riverside (system 0), or press Enter for fallback batch.",
-  );
+    "리버사이드(시스템 0)용 명령을 입력하거나, Enter를 눌러 기본 배치를 실행하세요.",
+  ));
   for line in competitive_command_help_lines() {
     print_line(&format!("  {}", format_competitive_help_line(&line)));
   }
   print_line(&format!(
     "  {}",
-    style::command_prompt_label(
-      "Prompt: riverside> (Type ? or help for detailed command descriptions, Tab: complete command verbs)"
-    )
+    style::command_prompt_label(t(
+      "Prompt: riverside> (Type ? or help for detailed command descriptions, Tab: complete command verbs)",
+      "프롬프트: riverside> (자세한 설명은 ? 또는 help, Tab: 명령 자동완성, lang en: 영어로 전환)",
+    ))
   ));
   print_line("");
 }
@@ -483,8 +571,12 @@ fn read_validation_demo_input() -> Option<String> {
     Ok(ReadLineOutcome::Payload(input)) => Some(input),
     Err(error) => {
       print_line(&style::warning(&format!(
-        "{} Could not read validation demo choice: {error:?}",
-        style::EMOJI_WARNING
+        "{} {}: {error:?}",
+        style::EMOJI_WARNING,
+        t(
+          "Could not read validation demo choice",
+          "검증 데모 선택을 읽을 수 없습니다"
+        ),
       )));
       Some(String::new())
     }
@@ -500,8 +592,12 @@ fn run_validation_demo(
     Ok(id) => id,
     Err(_) => {
       print_line(&style::warning(&format!(
-        "{} Demo choice '{input}' is not a number; use 1–5",
-        style::EMOJI_WARNING
+        "{} {}",
+        style::EMOJI_WARNING,
+        t(
+          &format!("Demo choice '{input}' is not a number; use 1–5"),
+          &format!("데모 선택 '{input}'은(는) 숫자가 아닙니다. 1–5를 입력하세요"),
+        )
       )));
       return;
     }
@@ -509,16 +605,20 @@ fn run_validation_demo(
 
   let Some(demo) = validation_demo_by_id(demo_id) else {
     print_line(&style::warning(&format!(
-      "{} Demo '{demo_id}' is not available; use 1–5",
-      style::EMOJI_WARNING
+      "{} {}",
+      style::EMOJI_WARNING,
+      t(
+        &format!("Demo '{demo_id}' is not available; use 1–5"),
+        &format!("데모 '{demo_id}'은(는) 사용할 수 없습니다. 1–5를 입력하세요"),
+      )
     )));
     return;
   };
 
   let resources = validation_resources_for_demo(demo_id, difficulty, ruleset);
-  print_line(&style::label_value("Demo", demo.label));
+  print_line(&style::label_value(t("Demo", "데모"), demo.label));
   print_line(&style::label_value(
-    "Resources",
+    t("Resources", "자원"),
     &format!(
       "cash={}, political_capital={}, ap_budget={}",
       resources.cash, resources.political_capital, resources.ap_budget
@@ -526,10 +626,14 @@ fn run_validation_demo(
   ));
 
   match validate_competitive_batch(demo.commands, &resources, ruleset) {
-    Ok(()) => print_line(&style::success("Validation passed.")),
+    Ok(()) => print_line(&style::success(t(
+      "Validation passed.",
+      "검증을 통과했습니다.",
+    ))),
     Err(error) => print_line(&style::warning(&format!(
-      "{} Validation failed: {}",
+      "{} {}: {}",
       style::EMOJI_WARNING,
+      t("Validation failed", "검증 실패"),
       error.message()
     ))),
   }

@@ -5,6 +5,8 @@ pub mod cli;
 pub mod competitive;
 pub mod debrief;
 pub mod gui_server;
+pub mod i18n;
+pub mod i18n_ko;
 pub mod inputs;
 pub mod mcp;
 pub mod model;

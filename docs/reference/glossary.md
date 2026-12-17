@@ -1,5 +1,7 @@
 # Glossary
 
+**Language:** **English** | [한국어](../ko/reference/glossary.md)
+
 [Documentation Home](../index.md) | [Installation Guide](../guides/installation.md) | [GUI Guide](../guides/gui-how-to-play.md) | [CLI Guide](../guides/how-to-play.md) | [Strategy Guide](../guides/strategy-and-mechanics.md)
 
 **Status:** Maintained terminology reference  

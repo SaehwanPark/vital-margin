@@ -1,6 +1,7 @@
 use crate::affiliation::{genesis_affiliation_world, resolve_affiliation_turn};
 use crate::artifact::{serialize_affiliation_replay, verify_affiliation_replay};
 use crate::debrief::affiliation_debrief;
+use crate::i18n::{cli_language, t};
 use crate::model::{
   AffiliationCommand, AffiliationHistory, AffiliationPosture, IntegrationDecision, SessionOutcome,
   default_affiliation_ruleset,
@@ -16,7 +17,10 @@ pub fn run_affiliation_campaign(scenario: Option<&crate::scenario::Scenario>) ->
     Ok(ReadLineOutcome::Payload(input)) => match parse_seed_choice(&input) {
       Ok(seed) => seed,
       Err(error) => {
-        print_line(&style::warning(&format!("Invalid seed: {error:?}")));
+        print_line(&style::warning(&format!(
+          "{}: {error:?}",
+          t("Invalid seed", "잘못된 시드")
+        )));
         return SessionOutcome::QuitNoSave;
       }
     },
@@ -28,7 +32,11 @@ pub fn run_affiliation_campaign(scenario: Option<&crate::scenario::Scenario>) ->
     Ok(state) => state,
     Err(error) => {
       print_line(&style::warning(&format!(
-        "Affiliation scenario failed: {error}"
+        "{}: {error}",
+        t(
+          "Affiliation scenario failed",
+          "지역 제휴 시나리오 로드 실패"
+        )
       )));
       return SessionOutcome::QuitNoSave;
     }
@@ -36,15 +44,18 @@ pub fn run_affiliation_campaign(scenario: Option<&crate::scenario::Scenario>) ->
   let genesis = current.clone();
   let mut transitions = Vec::new();
 
-  print_line(&style::label_value("Campaign", "regional-affiliation-v1"));
-  print_line(&style::label_value("Seed", &seed.to_string()));
+  print_line(&style::label_value(
+    t("Campaign", "캠페인"),
+    "regional-affiliation-v1",
+  ));
+  print_line(&style::label_value(t("Seed", "시드"), &seed.to_string()));
   print_line("");
 
   while current.turn < crate::model::AFFILIATION_TURN_COUNT {
     let observation = crate::affiliation::observe_affiliation(&current);
     print_affiliation_observation(&observation);
     let command = loop {
-      print_line("Command:");
+      print_line(t("Command:", "명령:"));
       match read_command_line("affiliation command", current.turn + 1) {
         Ok(ReadLineOutcome::Quit) => return SessionOutcome::QuitNoSave,
         Ok(ReadLineOutcome::Payload(input)) => match parse_affiliation_command(&input) {
@@ -57,11 +68,15 @@ pub fn run_affiliation_campaign(scenario: Option<&crate::scenario::Scenario>) ->
 
     match resolve_affiliation_turn(&current, command, seed, &ruleset) {
       Ok(transition) => {
-        print_line(&style::subsection("STAGE RESOLUTION"));
+        print_line(&style::subsection(t("STAGE RESOLUTION", "단계 처리 결과")));
         for event in &transition.events {
           print_line(&format!("{}: {}", event.actor, event.description));
         }
-        print_line(&format!("State hash: {}", transition.state_hash));
+        print_line(&format!(
+          "{}: {}",
+          t("State hash", "상태 해시"),
+          transition.state_hash
+        ));
         current = transition.next.clone();
         transitions.push(transition);
       }
@@ -73,8 +88,14 @@ pub fn run_affiliation_campaign(scenario: Option<&crate::scenario::Scenario>) ->
     genesis,
     transitions,
   };
-  print_line(&style::success("Completed regional affiliation scenario."));
-  print_line(&style::subsection("AFFILIATION DEBRIEF"));
+  print_line(&style::success(t(
+    "Completed regional affiliation scenario.",
+    "지역 제휴 시나리오를 완료했습니다.",
+  )));
+  print_line(&style::subsection(t(
+    "AFFILIATION DEBRIEF",
+    "제휴 사후 분석",
+  )));
   for line in affiliation_debrief(&history) {
     print_line(&format!("  {line}"));
   }
@@ -91,8 +112,14 @@ pub fn run_affiliation_campaign(scenario: Option<&crate::scenario::Scenario>) ->
     };
     let text = serialize_affiliation_replay(&artifact);
     match std::fs::write(&path, text) {
-      Ok(()) => print_line(&style::success(&format!("Replay export complete: {path}"))),
-      Err(error) => print_line(&style::warning(&format!("Replay export failed: {error}"))),
+      Ok(()) => print_line(&style::success(&format!(
+        "{}: {path}",
+        t("Replay export complete", "리플레이 내보내기 완료")
+      ))),
+      Err(error) => print_line(&style::warning(&format!(
+        "{}: {error}",
+        t("Replay export failed", "리플레이 내보내기 실패")
+      ))),
     }
     let _ = verify_affiliation_replay(&serialize_affiliation_replay(&artifact), &ruleset);
   }
@@ -140,26 +167,52 @@ fn parse_value(value: &str, label: &str) -> Result<i32, String> {
 }
 
 fn print_affiliation_observation(observation: &crate::model::AffiliationObservation) {
-  print_line(&style::subsection(&format!(
-    "AFFILIATION STAGE {} — {:?}",
-    observation.turn, observation.stage
+  let _ = cli_language();
+  print_line(&style::subsection(t(
+    &format!(
+      "AFFILIATION STAGE {} — {:?}",
+      observation.turn, observation.stage
+    ),
+    &format!("제휴 단계 {} — {:?}", observation.turn, observation.stage),
   )));
-  print_line(&format!(
-    "Riverside: cash {}, access {}, quality {}, workforce trust {}, community trust {}, market share {}",
-    observation.cash,
-    observation.access_index,
-    observation.quality_index,
-    observation.workforce_trust,
-    observation.community_trust,
-    observation.market_share_index,
+  print_line(t(
+    &format!(
+      "Riverside: cash {}, access {}, quality {}, workforce trust {}, community trust {}, market share {}",
+      observation.cash,
+      observation.access_index,
+      observation.quality_index,
+      observation.workforce_trust,
+      observation.community_trust,
+      observation.market_share_index,
+    ),
+    &format!(
+      "리버사이드: 현금 {}, 접근성 {}, 질 지표 {}, 인력 신뢰 {}, 지역사회 신뢰 {}, 시장 점유율 {}",
+      observation.cash,
+      observation.access_index,
+      observation.quality_index,
+      observation.workforce_trust,
+      observation.community_trust,
+      observation.market_share_index,
+    ),
   ));
-  print_line(&format!("Partner: {}", observation.partner_name));
+  print_line(&format!(
+    "{}: {}",
+    t("Partner", "파트너"),
+    observation.partner_name
+  ));
   if let Some(condition) = observation.reported_condition {
-    print_line(&format!("Reported partner condition: {condition:?}"));
+    print_line(&format!(
+      "{}: {condition:?}",
+      t("Reported partner condition", "보고된 파트너 상태")
+    ));
   }
-  print_line(&format!("Status: {:?}", observation.status));
+  print_line(&format!(
+    "{}: {:?}",
+    t("Status", "상태"),
+    observation.status
+  ));
   for alternative in &observation.alternatives {
-    print_line(&format!("Alternative: {alternative}"));
+    print_line(&format!("{}: {alternative}", t("Alternative", "대안")));
   }
 }
 
